@@ -29,7 +29,10 @@ test.describe('Adding a beneficiary', () => {
     await expect(page.getByLabel('Beneficiary', { exact: true }).locator('option:checked')).toContainText(payee.name);
   });
 
-  test('a wrong code says how many tries are left, and the right one still works', async ({ beneficiariesPage, cleanupPayees }) => {
+  test('a wrong code says how many tries are left, and the right one still works', async ({
+    beneficiariesPage,
+    cleanupPayees,
+  }) => {
     const payee = uniquePayee('Wrong Code');
     cleanupPayees.add(payee.name);
     await beneficiariesPage.open();
@@ -58,7 +61,10 @@ test.describe('Adding a beneficiary', () => {
     // The browser only checks the shape; the server checks mod-97. Flip the check digits: still
     // AE + 21 digits, so only the server can catch it.
     const payee = uniquePayee('Bad Check');
-    const broken = payee.iban.replace(/^AE(\d\d)/, (_, d: string) => `AE${String((Number(d) + 1) % 100).padStart(2, '0')}`);
+    const broken = payee.iban.replace(
+      /^AE(\d\d)/,
+      (_, d: string) => `AE${String((Number(d) + 1) % 100).padStart(2, '0')}`,
+    );
     await beneficiariesPage.open();
     await beneficiariesPage.add(payee.name, broken);
 

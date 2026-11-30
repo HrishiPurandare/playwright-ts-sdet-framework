@@ -13,7 +13,10 @@ export function uaeIban(bankCode: string, accountNumber: string): string {
 
 /** "AE070331234567890123456" -> "ae07 0331 2345 6789 0123 456": how a person might paste it. */
 export function asTyped(iban: string): string {
-  return iban.toLowerCase().replace(/(.{4})/g, '$1 ').trim();
+  return iban
+    .toLowerCase()
+    .replace(/(.{4})/g, '$1 ')
+    .trim();
 }
 
 /** Bank 033 is "another UAE bank" in NovaBank, so transfers to it are LOCAL and make a pacs.008. */

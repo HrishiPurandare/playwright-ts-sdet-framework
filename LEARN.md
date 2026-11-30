@@ -150,3 +150,53 @@ Why the last one survived: Angular's `router.navigateByUrl('https://evil.example
 10. Explain "equivalent mutant" with today's example.
 11. The CI tests novabank `v1.2.0`, not `main`. Give one advantage and one risk.
 12. Why `timezoneId: 'Asia/Dubai'` in the config?
+
+---
+
+# Part 2a: lint as a flakiness check (Forge90 day 21a)
+
+## 1. Key concepts
+
+- **ESLint flat config** (`eslint.config.mjs`): one array of config objects, applied in order; later ones win. `files:` scopes a block to some paths.
+- **Type-aware linting** (`projectService: true`): typescript-eslint asks the TypeScript compiler about types, so it can tell a `Promise` that nobody awaits from a plain value. That is what `@typescript-eslint/no-floating-promises` needs.
+- **eslint-plugin-playwright**: rules that know Playwright's API. The ones turned to `error` here each stop a real failure mode:
+
+| Rule | The bug it stops |
+|---|---|
+| `missing-playwright-await` | `expect(locator).toBeVisible()` without `await` returns a promise and asserts nothing; the test passes |
+| `no-floating-promises` | `page.goto('/')` without `await`: the next line runs before the page loads |
+| `no-wait-for-timeout` | fixed sleeps: slow when the app is fast, flaky when it's slow |
+| `no-focused-test` | a forgotten `test.only` runs one test and CI calls the run green (the config's `forbidOnly` catches it too, but only at run time) |
+| `no-force-option` | `click({ force: true })` clicks things a user couldn't (hidden, covered, disabled) |
+| `prefer-web-first-assertions` | `expect(await loc.isVisible()).toBe(true)` checks once; `await expect(loc).toBeVisible()` retries |
+| `no-conditional-in-test` | `if` in a test means some runs check less than others without anyone noticing |
+
+- **Prettier vs ESLint**: Prettier owns formatting, ESLint owns behaviour. `eslint-config-prettier` (last in the array) turns off every ESLint rule that would fight Prettier.
+- **CI order**: the `lint` job needs no bank and fails in about 30 s. `e2e` has `needs: lint`, so a lint error doesn't waste a 5-minute Docker build.
+
+## 2. Run it
+
+```bash
+npm run lint             # ESLint
+npm run format:check     # Prettier, no changes
+npm run format           # Prettier, rewrites files
+```
+
+## 3. What it found on its first run
+
+- 0 errors. 3 warnings in `tests/accounts.spec.ts` "a frozen account is marked": an `if/else` around `expect` inside a loop. Rewritten so the test splits the data first (frozen vs active) and asserts each group with no branch.
+- Prettier reformatted 6 files (long `test(...)` lines). Markdown is left out of Prettier on purpose (`.prettierignore`), so tables in README and LEARN stay as written.
+
+## 4. Break it
+
+Make a file `tests/zz-probe.spec.ts` with a `test.only`, a `page.waitForTimeout(500)`, an `expect(...).toBeVisible()` without `await`, a `click({ force: true })` and a `page.goto('/')` without `await`. Run `npx eslint tests/zz-probe.spec.ts`. You should see five rules fire: `no-focused-test`, `no-wait-for-timeout`, `missing-playwright-await`, `no-force-option`, `no-floating-promises`. Delete the file.
+
+## 5. Explain it
+
+| Question | Short answer |
+|---|---|
+| Why does a missing `await` on `expect` pass? | The assertion returns a promise; the test function ends before it settles, so a failure is never reported (or lands in another test). |
+| Why type-aware lint, given it's slower? | Without types ESLint can't know a call returns a promise, so it can't catch floating promises: the most common async bug in UI tests. |
+| Why run lint as a separate CI job? | Fast feedback and no wasted Docker build; and the result is clearly "code quality" vs "the app is broken". |
+| Why are warnings errors in CI? | Warnings nobody has to fix pile up until nobody reads them. |
+| ESLint vs Prettier? | ESLint finds code that behaves wrongly; Prettier only formats. Keeping them apart means every lint error is worth reading. |

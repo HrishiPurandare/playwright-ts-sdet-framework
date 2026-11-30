@@ -18,9 +18,7 @@ export function accessTokenFor(customer: CustomerKey): string {
   const state = JSON.parse(readFileSync(storageStatePath(customer), 'utf8')) as {
     origins: { origin: string; localStorage: { name: string; value: string }[] }[];
   };
-  const item = state.origins
-    .flatMap((o) => o.localStorage)
-    .find((entry) => entry.name === AUTH_STORAGE_KEY);
+  const item = state.origins.flatMap((o) => o.localStorage).find((entry) => entry.name === AUTH_STORAGE_KEY);
   if (!item) {
     throw new Error(`No saved login for ${customer}: run the "setup" project first`);
   }
@@ -55,9 +53,7 @@ export class NovaBankApi {
   }
 
   async transactions(accountId: number, params: Record<string, string> = {}): Promise<Page<Transaction>> {
-    return this.json<Page<Transaction>>(
-      this.http.get(`/api/accounts/${accountId}/transactions/`, { params }),
-    );
+    return this.json<Page<Transaction>>(this.http.get(`/api/accounts/${accountId}/transactions/`, { params }));
   }
 
   async beneficiaries(): Promise<Beneficiary[]> {
@@ -70,9 +66,7 @@ export class NovaBankApi {
   }
 
   async confirmBeneficiary(id: number, otp: string): Promise<Beneficiary> {
-    return this.json<Beneficiary>(
-      this.http.post(`/api/beneficiaries/${id}/confirm/`, { data: { otp } }),
-    );
+    return this.json<Beneficiary>(this.http.post(`/api/beneficiaries/${id}/confirm/`, { data: { otp } }));
   }
 
   /** Cleanup. 404 is fine: the test may have removed it through the UI already. */

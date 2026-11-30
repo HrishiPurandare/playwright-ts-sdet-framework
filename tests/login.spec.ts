@@ -30,16 +30,20 @@ test.describe('Logging in', () => {
     await expect(loginPage.password).toBeEditable();
   });
 
-  test('a deep link survives the detour through the login page', { tag: '@real-login' }, async ({ loginPage, page, apiAs }) => {
-    const [account] = await (await apiAs('omar')).accounts();
-    await page.goto(`/accounts/${account.id}?direction=DEBIT`);
+  test(
+    'a deep link survives the detour through the login page',
+    { tag: '@real-login' },
+    async ({ loginPage, page, apiAs }) => {
+      const [account] = await (await apiAs('omar')).accounts();
+      await page.goto(`/accounts/${account.id}?direction=DEBIT`);
 
-    await expect(page).toHaveURL(/\/login\?returnUrl=/);
-    await loginPage.login(CUSTOMERS.omar.email, env.password);
+      await expect(page).toHaveURL(/\/login\?returnUrl=/);
+      await loginPage.login(CUSTOMERS.omar.email, env.password);
 
-    await expect(page).toHaveURL(`/accounts/${account.id}?direction=DEBIT`);
-    await expect(page.getByLabel('Type')).toHaveValue('DEBIT');
-  });
+      await expect(page).toHaveURL(`/accounts/${account.id}?direction=DEBIT`);
+      await expect(page.getByLabel('Type')).toHaveValue('DEBIT');
+    },
+  );
 
   test('returnUrl cannot send the customer to another site', { tag: '@real-login' }, async ({ loginPage, page }) => {
     await page.goto('/login?returnUrl=https://evil.example/phish');

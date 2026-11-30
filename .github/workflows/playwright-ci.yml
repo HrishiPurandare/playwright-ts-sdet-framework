@@ -21,7 +21,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    # Fast, no bank needed: a lint error fails in seconds, before Docker starts.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.12'
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint (ESLint, warnings fail too)
+        run: npm run lint -- --max-warnings=0
+      - name: Formatting (Prettier)
+        run: npm run format:check
+
   e2e:
+    needs: lint
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -49,9 +68,6 @@ jobs:
           cache: npm
 
       - run: npm ci
-
-      - name: Type check
-        run: npm run typecheck
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox

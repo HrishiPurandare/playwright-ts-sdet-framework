@@ -18,6 +18,7 @@ It's not a demo-site suite: the app has real business rules (limits, idempotency
 | Stability | 204 test runs in a row (`--repeat-each=3`, 4 workers) with no flaky test |
 | Tested the tests | 4 bugs planted in the app: 3 caught, 1 couldn't be (see [LEARN §8](LEARN.md#8-tested-the-tests)) |
 | Bugs found in the app | 2, both fixed in NovaBank 1.2.0 (kept as `test.fail` until then, see below) |
+| Lint | ESLint (typescript-eslint, type-aware) + eslint-plugin-playwright + Prettier; warnings fail CI |
 
 ## How it fits together
 
@@ -58,6 +59,7 @@ Start the bank (in a checkout of [novabank](https://github.com/HrishiPurandare/n
 npm ci && npx playwright install chromium firefox
 npx playwright test
 npx playwright show-report
+npm run lint && npm run format:check   # what CI checks before it starts the bank
 ```
 
 `BASE_URL` and `MAILPIT_URL` point it somewhere else (defaults: `http://localhost:8080`, `http://localhost:8025`). `npm run test:headed` watches it in one browser.
@@ -86,18 +88,20 @@ npx playwright show-report
 - **Parallel-safe by construction.** Every beneficiary has a unique name and a computed valid IBAN, every transfer a unique remark; tests check *their own* rows, never "the balance is now X".
 - **Network mocking only where reality can't be arranged.** The lost reply uses `route.fetch()` (the real bank moves the money) then `route.abort()`; the expired session mocks 401s so the shared refresh token is never rotated.
 - **Money is never a float.** Amounts are compared as integer fils (`BigInt`), so a one-fils error fails.
+- **Lint rules that catch flaky tests, not style.** `no-wait-for-timeout`, `missing-playwright-await`, `no-floating-promises`, `no-focused-test`, `no-force-option`, `prefer-web-first-assertions`, `no-conditional-in-test`. Style is left to Prettier, so lint findings are always about behaviour.
 - **The CI tests a released bank** (`v1.2.0` by default; any ref through "Run workflow"), so a red build means the tests changed, not the app.
 
 ## CI
 
-`.github/workflows/playwright-ci.yml` checks out novabank, starts it with Docker Compose, type-checks, runs the suite in Chromium and Firefox, and uploads the HTML report (with traces, screenshots and videos of any failure).
+`.github/workflows/playwright-ci.yml` runs two jobs. **lint** (about 30 s, no bank): type check, ESLint with warnings as errors, Prettier. **e2e** runs only if lint passes: it checks out novabank, starts it with Docker Compose, runs the suite in Chromium and Firefox, and uploads the HTML report (with traces, screenshots and videos of any failure).
 
 ## Roadmap
 
 - [x] Retarget from a demo app to NovaBank: personas with saved logins, page objects, API-seeded data, Mailpit, network mocking
 - [ ] Accessibility checks with axe-core on every screen
 - [ ] Visual regression for the dashboard and statement
-- [ ] ESLint + Prettier, sharding with a merged report, report on GitHub Pages
+- [x] ESLint + Prettier, with a lint job in CI before the bank starts
+- [ ] Sharding with a merged report, report on GitHub Pages
 - [ ] Mobile viewport project
 
 ## Learning notes

@@ -34,15 +34,17 @@ test.describe('Accounts dashboard', () => {
     const accounts = await api.accounts();
     await accountsPage.open();
 
-    for (const account of accounts) {
-      const frozen = accountsPage.account(account.id).frozen;
-      if (account.status === 'FROZEN') {
-        await expect(frozen).toHaveText('Frozen');
-      } else {
-        await expect(frozen).toBeHidden();
-      }
+    // Split the data first, so the test itself has no if/else (lint: no-conditional-in-test).
+    const frozenAccounts = accounts.filter((a) => a.status === 'FROZEN');
+    const activeAccounts = accounts.filter((a) => a.status !== 'FROZEN');
+    expect(frozenAccounts).toHaveLength(1);
+
+    for (const account of frozenAccounts) {
+      await expect(accountsPage.account(account.id).frozen).toHaveText('Frozen');
     }
-    expect(accounts.filter((a) => a.status === 'FROZEN')).toHaveLength(1);
+    for (const account of activeAccounts) {
+      await expect(accountsPage.account(account.id).frozen).toBeHidden();
+    }
   });
 
   test('an account name opens its statement', async ({ accountsPage, statementPage, api, page }) => {

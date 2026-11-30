@@ -63,7 +63,12 @@ test.describe('Sending money', () => {
     const posts: string[] = [];
     page.on('request', (r) => r.method() === 'POST' && r.url().endsWith('/api/transfers/') && posts.push(r.url()));
     await transferPage.open();
-    await transferPage.review({ from: 'Everyday', to: { account: 'Rainy day' }, amount: '1.00', remarks: remark('pw dbl') });
+    await transferPage.review({
+      from: 'Everyday',
+      to: { account: 'Rainy day' },
+      amount: '1.00',
+      remarks: remark('pw dbl'),
+    });
 
     await transferPage.confirm.dblclick();
     await expect(transferPage.success).toBeVisible();
@@ -105,7 +110,9 @@ test.describe('When the network fails', () => {
     await transferPage.retry.click();
 
     await expect(transferPage.success).toBeVisible();
-    await expect(transferPage.replayed).toHaveText('This transfer had already gone through. You were not charged twice.');
+    await expect(transferPage.replayed).toHaveText(
+      'This transfer had already gone through. You were not charged twice.',
+    );
     expect(keys).toHaveLength(2);
     expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
     expect(keys[1], 'the retry reuses the key').toBe(keys[0]);
@@ -127,7 +134,12 @@ test.describe('When the network fails', () => {
       await route.continue();
     });
     await transferPage.open();
-    await transferPage.review({ from: 'Everyday', to: { account: 'Rainy day' }, amount: '1.00', remarks: remark('pw refused') });
+    await transferPage.review({
+      from: 'Everyday',
+      to: { account: 'Rainy day' },
+      amount: '1.00',
+      remarks: remark('pw refused'),
+    });
     await transferPage.confirm.click();
 
     await expect(transferPage.error).toHaveAttribute('data-error-code', 'insufficient_funds');
@@ -141,7 +153,11 @@ test.describe('When the network fails', () => {
 });
 
 test.describe('Limits and checks', () => {
-  test('more than AED 10,000 to a new beneficiary is refused by the bank', async ({ transferPage, confirmedPayee, api }) => {
+  test('more than AED 10,000 to a new beneficiary is refused by the bank', async ({
+    transferPage,
+    confirmedPayee,
+    api,
+  }) => {
     // With less money than that, the bank says insufficient_funds first and this test would pass or
     // fail for the wrong reason. So: the richest account, and a stated precondition.
     const accounts = await api.accounts();
