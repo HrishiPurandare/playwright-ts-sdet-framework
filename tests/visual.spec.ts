@@ -8,9 +8,9 @@ import { expect, loggedOut, test } from '../src/fixtures';
  * - Baselines are made in CI on Linux (workflow "Update visual baselines"), never on a Mac: fonts
  *   render slightly differently per OS, so Mac pictures would fail on every CI run. That's why these
  *   tests only run where VISUAL=1 is set (CI) and on Linux.
- * - The bank's seed data is generated relative to today, so balances, dates, transactions and even
- *   IBANs change from day to day (the IBANs are a NovaBank seed bug, see LEARN Part 2c). Those parts are
- *   masked (painted over) and the test compares the layout around them.
+ * - The bank's statements are generated relative to today, so balances, dates and transactions change
+ *   from day to day. Those parts are masked (painted over) and the test compares the layout around them.
+ *   IBANs are not masked: since NovaBank 1.2.1 they're the same on every day (see LEARN Part 2c).
  * - Chromium only: one browser is enough for layout, and it halves the pictures to review.
  */
 test.skip(process.env.VISUAL !== '1' || process.platform !== 'linux', 'visual baselines exist for Linux CI only');
@@ -36,7 +36,7 @@ test.describe('Visual', { tag: '@visual' }, () => {
       await expect(accountsPage.totalAmount).toBeVisible();
       await expect(page).toHaveScreenshot('accounts.png', {
         fullPage: true,
-        mask: [page.getByTestId('account-balance'), page.getByTestId('account-iban'), accountsPage.totalAmount],
+        mask: [page.getByTestId('account-balance'), accountsPage.totalAmount],
       });
     });
 
@@ -47,13 +47,7 @@ test.describe('Visual', { tag: '@visual' }, () => {
       await expect(statementPage.rows.first()).toBeVisible();
       await expect(page).toHaveScreenshot('statement.png', {
         fullPage: true,
-        mask: [
-          statementPage.rows,
-          statementPage.balance,
-          statementPage.count,
-          statementPage.pageInfo,
-          page.getByTestId('statement-iban'),
-        ],
+        mask: [statementPage.rows, statementPage.balance, statementPage.count, statementPage.pageInfo],
       });
     });
   });
