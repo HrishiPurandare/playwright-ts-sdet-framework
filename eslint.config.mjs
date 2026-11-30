@@ -34,6 +34,8 @@ export default tseslint.config(
       'playwright/no-useless-not': 'error',
       'playwright/prefer-to-have-length': 'error',
       'playwright/valid-expect': 'error',
+      // Off: it matches on the method name, so the page object's own `transferPage.fill(form)` reads as page.fill().
+      'playwright/prefer-locator': 'off',
       // Assertions often live in page objects and helpers here, so tests can look assertion-free.
       'playwright/expect-expect': [
         'error',

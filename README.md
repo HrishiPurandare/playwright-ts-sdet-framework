@@ -13,11 +13,12 @@ It's not a demo-site suite: the app has real business rules (limits, idempotency
 
 | | |
 |---|---|
-| Tests | 38 in Chromium, 34 in Firefox (the 4 real-login tests run once), plus 3 setup logins: 75 per run |
+| Tests | 48 in Chromium, 44 in Firefox (the 4 real-login tests run once), plus 3 setup logins: 95 per run |
 | Run time | about 1 minute locally, 4 workers |
 | Stability | 204 test runs in a row (`--repeat-each=3`, 4 workers) with no flaky test |
 | Tested the tests | 4 bugs planted in the app: 3 caught, 1 couldn't be (see [LEARN §8](LEARN.md#8-tested-the-tests)) |
 | Bugs found in the app | 2, both fixed in NovaBank 1.2.0 (kept as `test.fail` until then, see below) |
+| Accessibility | axe-core, WCAG 2.1 AA, on every screen and its error states, in both browsers: 0 automatic failures in NovaBank 1.2.0 (scanner checked with planted faults) |
 | Lint | ESLint (typescript-eslint, type-aware) + eslint-plugin-playwright + Prettier; warnings fail CI |
 
 ## How it fits together
@@ -73,6 +74,7 @@ npm run lint && npm run format:check   # what CI checks before it starts the ban
 | Statement | count matches the API; **every running balance follows from the row below it**; filters live in the URL and survive reload; paging keeps filters; search; reversed dates refused in the browser; page past the end; another customer's account looks exactly like a missing one |
 | Beneficiaries | add with a pasted lower-case spaced IBAN → **code read from the real email in Mailpit** → confirmed → "Send money" prefills the transfer; wrong code → tries left; bad shape caught in the browser; bad check digit caught by the server; duplicate IBAN; remove with confirmation |
 | Transfers | review → confirm → exactly one debit and one credit (checked through the API); statement shows it; double click sends one request; Edit keeps the form; **reply lost after the money moved → retry reuses the Idempotency-Key and pays once**; a clear refusal gets a new key; AED 10,000 new-beneficiary limit; client-side amount checks |
+| Accessibility | axe-core WCAG 2.1 AA scan of login (empty and with field errors), accounts, a filtered statement, beneficiaries (list, bad IBAN, one-time-code panel before and after a wrong code), transfer (form, amount error, review step) |
 
 ## Bugs the suite found
 
@@ -98,7 +100,7 @@ npm run lint && npm run format:check   # what CI checks before it starts the ban
 ## Roadmap
 
 - [x] Retarget from a demo app to NovaBank: personas with saved logins, page objects, API-seeded data, Mailpit, network mocking
-- [ ] Accessibility checks with axe-core on every screen
+- [x] Accessibility checks with axe-core on every screen (WCAG 2.1 AA, 10 states, both browsers)
 - [ ] Visual regression for the dashboard and statement
 - [x] ESLint + Prettier, with a lint job in CI before the bank starts
 - [ ] Sharding with a merged report, report on GitHub Pages

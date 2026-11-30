@@ -200,3 +200,43 @@ Make a file `tests/zz-probe.spec.ts` with a `test.only`, a `page.waitForTimeout(
 | Why run lint as a separate CI job? | Fast feedback and no wasted Docker build; and the result is clearly "code quality" vs "the app is broken". |
 | Why are warnings errors in CI? | Warnings nobody has to fix pile up until nobody reads them. |
 | ESLint vs Prettier? | ESLint finds code that behaves wrongly; Prettier only formats. Keeping them apart means every lint error is worth reading. |
+
+---
+
+# Part 2b: accessibility scans with axe-core (Forge90 day 21b)
+
+## 1. Key concepts
+
+- **axe-core** is a rules engine that runs inside the page and checks the live DOM: missing labels, images without alt text, colour contrast, ARIA used wrongly, a page without a language or a title. `@axe-core/playwright`'s `AxeBuilder` injects it and returns `violations`, `passes` and `incomplete` (rules it couldn't decide, e.g. contrast over a background image).
+- **WCAG 2.1 AA** is the level banks are held to. `withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa'])` runs only those rules, so a finding is a real standard failure, not a style tip.
+- **Scan states, not URLs.** Errors, panels and review steps add DOM that the first load doesn't have. Each test drives the page into a state (field errors shown, one-time-code panel open, transfer review) and scans that.
+- **`expect(issues).toEqual([])`** with a short list of `{ rule, impact, help, targets }` (see `src/a11y/scan.ts`) gives a failure message that says which rule broke on which element, instead of a 300-line axe dump.
+- **What a zero means.** Automated tools find roughly a third of accessibility problems. A green scan means "no automatic failures", not "accessible"; keyboard order, focus after a dialog and screen-reader wording still need a person.
+
+## 2. Run it
+
+```bash
+npx playwright test tests/accessibility.spec.ts
+```
+
+## 3. What it found
+
+- **NovaBank 1.2.0: no WCAG 2.1 AA violations** in any of the 10 states, in Chromium and Firefox (23 tests incl. setup; 63/63 with `--repeat-each=3`). The app was built with labels on every field, `role="alert"` on errors and a high-contrast palette, and the scan confirms it.
+- **Tested the test:** a probe added an `<img>` with no alt, an `<input>` with no label and light-grey text on white to the accounts page. The scan reported `image-alt`, `label` and `color-contrast`, so a zero is not a scanner that checks nothing. (On the transfer form axe ran 20 rules and passed them, including `color-contrast`, `label` and `select-name`.)
+- **One lint false positive:** `playwright/prefer-locator` flagged `transferPage.fill(form)` because the method is named `fill`. Turned off in `eslint.config.mjs` with the reason written next to it.
+
+## 4. Break it
+
+1. In `novabank/frontend`, remove the `for` from the Amount `<label>` in the transfer template, rebuild the web container, run the spec. Expect `label` on `#amount` in "transfer form" (and the transfer tests that use `getByLabel('Amount (AED)')` fail too).
+2. Change the primary button colour to `#9db8ff` on white. Expect `color-contrast`.
+3. Delete `<html lang="en">`. Expect `html-has-lang` on every screen.
+
+## 5. Explain it
+
+| Question | Short answer |
+|---|---|
+| Why scan error states separately? | The error text, `aria-invalid` and alert regions only exist after a failed submit; a first-load scan never sees them. |
+| Why only WCAG tags? | So every failure is a standard the bank must meet. `best-practice` rules are useful but would mix opinions into a red build. |
+| A scan is green. Is the app accessible? | No: axe finds about a third of issues. Add keyboard-only runs, focus checks and a screen-reader pass. |
+| What are `incomplete` results? | Rules axe couldn't decide (e.g. contrast on an image). They need a person; don't fail the build on them, do review them. |
+| How did you know the scanner wasn't silently passing? | Planted three known faults and saw three rules fire. |

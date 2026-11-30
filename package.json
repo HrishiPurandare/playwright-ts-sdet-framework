@@ -1,6 +1,6 @@
 {
   "name": "playwright-ts-sdet-framework",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Playwright + TypeScript UI tests for NovaBank (github.com/HrishiPurandare/novabank)",
   "engines": {
@@ -17,6 +17,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.0",
     "@types/node": "22.20.5",
