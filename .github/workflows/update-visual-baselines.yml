@@ -1,0 +1,63 @@
+name: Update visual baselines
+
+# Run by hand when a screen changes on purpose. It starts the bank, takes fresh screenshots on
+# Linux (the same machine type that checks them in "Playwright CI"), and uploads them as an artifact.
+# It never commits: a person looks at every picture, then commits the ones that are right.
+
+on:
+  workflow_dispatch:
+    inputs:
+      novabank_ref:
+        description: novabank tag, branch or commit to photograph
+        default: v1.2.0
+
+permissions:
+  contents: read
+
+jobs:
+  baselines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out NovaBank (${{ inputs.novabank_ref }})
+        uses: actions/checkout@v4
+        with:
+          repository: HrishiPurandare/novabank
+          ref: ${{ inputs.novabank_ref }}
+          path: novabank
+
+      - name: Start the bank
+        working-directory: novabank
+        run: |
+          echo "DJANGO_SECRET_KEY=$(openssl rand -base64 48 | tr -d '\n/+=')" > .env
+          docker compose up --build --wait --wait-timeout 300
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.12'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Take new baselines
+        env:
+          VISUAL: '1'
+        run: npx playwright test --project=chromium --grep @visual --update-snapshots=all
+
+      - name: Upload the pictures for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: tests/visual.spec.ts-snapshots/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Stop the bank
+        if: always()
+        working-directory: novabank
+        run: docker compose down -v

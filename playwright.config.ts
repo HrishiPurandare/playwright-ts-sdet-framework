@@ -9,7 +9,11 @@ import { env } from './src/config/env';
 export default defineConfig({
   testDir: 'tests',
   timeout: 30_000,
-  expect: { timeout: 5_000 },
+  expect: {
+    timeout: 5_000,
+    // Visual tests: allow 0.1% of pixels to differ (anti-aliasing noise); a real layout change is far more.
+    toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled', caret: 'hide' },
+  },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   // One retry in CI, and a retry that passes is reported as "flaky", not hidden.
@@ -39,7 +43,8 @@ export default defineConfig({
       use: { ...devices['Desktop Firefox'] },
       dependencies: ['setup'],
       // Real logins run once (Chromium): the bank allows 10 a minute, and the form isn't browser-specific.
-      grepInvert: /@real-login/,
+      // Visual baselines are Chromium only too.
+      grepInvert: /@real-login|@visual/,
     },
   ],
 });
