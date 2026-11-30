@@ -13,7 +13,7 @@ It's not a demo-site suite: the app has real business rules (limits, idempotency
 
 | | |
 |---|---|
-| Tests | 48 in Chromium, 44 in Firefox (the 4 real-login tests run once), plus 3 setup logins: 95 per run |
+| Tests | 51 in Chromium, 44 in Firefox (real-login and visual tests run in Chromium only), plus 3 setup logins: 98 per run in CI (visual tests are skipped on a Mac) |
 | Run time | about 1 minute locally, 4 workers |
 | Stability | 204 test runs in a row (`--repeat-each=3`, 4 workers) with no flaky test |
 | Tested the tests | 4 bugs planted in the app: 3 caught, 1 couldn't be (see [LEARN §8](LEARN.md#8-tested-the-tests)) |
@@ -75,6 +75,7 @@ npm run lint && npm run format:check   # what CI checks before it starts the ban
 | Beneficiaries | add with a pasted lower-case spaced IBAN → **code read from the real email in Mailpit** → confirmed → "Send money" prefills the transfer; wrong code → tries left; bad shape caught in the browser; bad check digit caught by the server; duplicate IBAN; remove with confirmation |
 | Transfers | review → confirm → exactly one debit and one credit (checked through the API); statement shows it; double click sends one request; Edit keeps the form; **reply lost after the money moved → retry reuses the Idempotency-Key and pays once**; a clear refusal gets a new key; AED 10,000 new-beneficiary limit; client-side amount checks |
 | Accessibility | axe-core WCAG 2.1 AA scan of login (empty and with field errors), accounts, a filtered statement, beneficiaries (list, bad IBAN, one-time-code panel before and after a wrong code), transfer (form, amount error, review step) |
+| Visual | login, accounts dashboard, filtered statement compared pixel by pixel with Linux baselines; balances, dates, rows and IBANs masked because the seed changes daily |
 
 ## Bugs the suite found
 
@@ -97,11 +98,15 @@ npm run lint && npm run format:check   # what CI checks before it starts the ban
 
 `.github/workflows/playwright-ci.yml` runs two jobs. **lint** (about 30 s, no bank): type check, ESLint with warnings as errors, Prettier. **e2e** runs only if lint passes: it checks out novabank, starts it with Docker Compose, runs the suite in Chromium and Firefox, and uploads the HTML report (with traces, screenshots and videos of any failure).
 
+## Visual baselines
+
+Baselines live in `tests/visual.spec.ts-snapshots/` and are made in CI, never on a Mac (fonts render differently per OS). When a screen changes on purpose: run **Actions → Update visual baselines**, download the `visual-baselines` artifact, look at every picture, and commit the ones that are right. The workflow never commits by itself.
+
 ## Roadmap
 
 - [x] Retarget from a demo app to NovaBank: personas with saved logins, page objects, API-seeded data, Mailpit, network mocking
 - [x] Accessibility checks with axe-core on every screen (WCAG 2.1 AA, 10 states, both browsers)
-- [ ] Visual regression for the dashboard and statement
+- [x] Visual regression for login, dashboard and statement (baselines made in CI on Linux, reviewed, then committed)
 - [x] ESLint + Prettier, with a lint job in CI before the bank starts
 - [ ] Sharding with a merged report, report on GitHub Pages
 - [ ] Mobile viewport project

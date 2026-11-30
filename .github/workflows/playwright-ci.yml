@@ -73,6 +73,8 @@ jobs:
         run: npx playwright install --with-deps chromium firefox
 
       - name: Run the UI suite
+        env:
+          VISUAL: '1' # compare against the committed Linux baselines (tests/visual.spec.ts-snapshots)
         run: npx playwright test
 
       - name: Upload the HTML report (traces, screenshots, videos of failures)

@@ -240,3 +240,36 @@ npx playwright test tests/accessibility.spec.ts
 | A scan is green. Is the app accessible? | No: axe finds about a third of issues. Add keyboard-only runs, focus checks and a screen-reader pass. |
 | What are `incomplete` results? | Rules axe couldn't decide (e.g. contrast on an image). They need a person; don't fail the build on them, do review them. |
 | How did you know the scanner wasn't silently passing? | Planted three known faults and saw three rules fire. |
+
+---
+
+# Part 2c: visual regression with baselines made in CI (Forge90 day 21c)
+
+## 1. Key concepts
+
+- **`toHaveScreenshot()`** takes a screenshot and compares it with a saved picture (the **baseline**). The first run has nothing to compare with; `--update-snapshots` writes the baselines.
+- **Baselines are per OS and browser.** The file name says so: `login-chromium-linux.png`. Mac and Linux draw fonts a pixel differently, so a Mac baseline fails on Linux CI every time. These tests only run where `VISUAL=1` (CI) and on Linux.
+- **The baseline workflow** (`.github/workflows/update-visual-baselines.yml`, run by hand) starts the bank, takes the pictures on Linux and uploads them as an artifact. A person looks at each one and commits it. It has `contents: read` only, so it can't commit even by mistake. A wrong baseline would make the test pass on a broken page forever.
+- **Masking.** `mask: [locator, ...]` paints those elements pink before comparing. Used for anything that changes between runs: balances, the transaction rows, counts, page numbers and the IBANs.
+- **Tolerance.** `maxDiffPixelRatio: 0.001` in `playwright.config.ts`: up to 0.1% of pixels may differ (anti-aliasing). `animations: 'disabled'` and `caret: 'hide'` remove the usual sources of noise.
+
+## 2. What happened when it was built
+
+- The first baselines (CI run 46355754632) were checked by eye before committing, and the accounts picture showed IBANs that didn't match the local bank. **The IBANs change with the day the data is seeded**: `backend/banking/seed.py` draws account numbers from the same random generator as the transactions, and the number of transactions depends on the date. The file's own docstring says the same seed always gives the same IBANs, so this is a NovaBank bug. The visual tests now mask the IBANs. The fix in NovaBank is a separate decision.
+- Second run (46356234569): all three pictures were right; the login picture was byte-for-byte identical across the two CI runs. Those are the committed baselines.
+
+## 3. Break it
+
+1. In `novabank/frontend`, change the login card's padding, rebuild, push to a branch and run Playwright CI against it (`novabank_ref`). `login.png` fails, and the report shows expected / actual / diff side by side.
+2. Remove one entry from `mask` in the accounts test. It passes today and fails after midnight (new seed date → new balances).
+3. Run `VISUAL=1 npx playwright test tests/visual.spec.ts` on the Mac: skipped, by design. Remove the platform check and see the fail: no `-darwin` baselines exist.
+
+## 4. Explain it
+
+| Question | Short answer |
+|---|---|
+| Why make baselines in CI? | The checking machine must render like the one that made the picture; fonts differ per OS. |
+| Why not let CI commit them? | Nobody would look at them, and a wrong baseline makes a bug the expected result. The commit should also be a person's. |
+| What do you mask, and what's the risk? | Data that changes per run. Masking too much tests nothing, so mask the smallest element and keep the layout around it. |
+| Visual tests vs functional tests? | Functional tests prove the page works; visual tests prove it looks right (CSS not loaded, overlap, layout collapse). |
+| How did visual testing find a backend bug? | Reviewing the first baselines showed IBANs that differed from the local bank, so the seed isn't deterministic. |
