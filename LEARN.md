@@ -257,7 +257,8 @@ npx playwright test tests/accessibility.spec.ts
 
 - The first baselines (CI run 46355754632) were checked by eye before committing, and the accounts picture showed IBANs that didn't match the local bank. **The IBANs change with the day the data is seeded**: `backend/banking/seed.py` draws account numbers from the same random generator as the transactions, and the number of transactions depends on the date. The file's own docstring says the same seed always gives the same IBANs, so this is a NovaBank bug. The visual tests now mask the IBANs. The fix in NovaBank is a separate decision.
 - Second run (46356234569): all three pictures were right; the login picture was byte-for-byte identical across the two CI runs. Those are the committed baselines.
-- **Fixed in NovaBank 1.2.1** (same day): identities got their own random generator, with a regression test that seeds on two dates. The visual tests then stopped masking IBANs, CI moved to v1.2.1, and the baselines were retaken and reviewed again.
+- **Fixed in NovaBank 1.2.1** (same day): identities got their own random generator, with a regression test that seeds on two dates. The visual tests then stopped masking IBANs and the baselines were retaken.
+- **Reviewing those showed a second bug of the same kind:** the IBANs now matched, but Lina's accounts were in a different order. Accounts are listed by opening time, and its time of day still came from the date-dependent generator. Fixed in NovaBank 1.2.2; CI moved to v1.2.2, and the baselines were retaken and reviewed a third time. Lesson: review every baseline as if it were a test result, because it is one.
 
 ## 3. Break it
 

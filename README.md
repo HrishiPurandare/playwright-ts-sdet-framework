@@ -17,8 +17,8 @@ It's not a demo-site suite: the app has real business rules (limits, idempotency
 | Run time | about 1 minute locally, 4 workers |
 | Stability | 204 test runs in a row (`--repeat-each=3`, 4 workers) with no flaky test |
 | Tested the tests | 4 bugs planted in the app: 3 caught, 1 couldn't be (see [LEARN §8](LEARN.md#8-tested-the-tests)) |
-| Bugs found in the app | 3: two fixed in NovaBank 1.2.0 (kept as `test.fail` until then), one in 1.2.1 (found by the visual baselines) |
-| Accessibility | axe-core, WCAG 2.1 AA, on every screen and its error states, in both browsers: 0 automatic failures in NovaBank 1.2.0 and 1.2.1 (scanner checked with planted faults) |
+| Bugs found in the app | 4: two fixed in NovaBank 1.2.0 (kept as `test.fail` until then), two in 1.2.1/1.2.2 (found by reviewing the visual baselines) |
+| Accessibility | axe-core, WCAG 2.1 AA, on every screen and its error states, in both browsers: 0 automatic failures in NovaBank 1.2.0–1.2.2 (scanner checked with planted faults) |
 | Lint | ESLint (typescript-eslint, type-aware) + eslint-plugin-playwright + Prettier; warnings fail CI |
 
 ## How it fits together
@@ -82,7 +82,8 @@ npm run lint && npm run format:check   # what CI checks before it starts the ban
 1. **Dashboard says "1 accounts"** for a customer with one account. Kept as a `test.fail()` (green while the bug existed); it turned red the day NovaBank 1.2.0 fixed it, and the marker was removed.
 2. **An expired session loses the customer's place.** Opening `/beneficiaries` with an expired login sends you to `/login?returnUrl=/`, so after logging in you land on Accounts. The app's first call (`/api/auth/me/`) fails before the router has finished navigating, and the interceptor read `router.url` too early. It reproduced about 15 runs in 16, so the `test.fail()` marker itself was flaky. Fixed in NovaBank 1.2.0 (the interceptor uses the navigation in progress, or the address the user opened); 80 repeat runs green since.
 3. **Demo IBANs changed with the day the bank was seeded.** Found while reviewing the first visual baselines: CI and a laptop, seeded on different days, showed different IBANs for the same customer. Fixed in NovaBank 1.2.1 (account numbers get their own random generator); the visual tests no longer mask IBANs.
-4. **The bank's own smoke test had a hidden precondition.** It tried AED 10,000.01 from the first account and expected the limit error; once that account held less than AED 10,000, the bank (correctly) said "insufficient funds" first. Fixed in novabank: pick the richest account and state the precondition. This suite's limit test does the same.
+4. **The order of a customer's accounts changed with the seed date too.** Found when the baselines were retaken for 1.2.1: Lina's accounts appeared in a different order. Accounts are sorted by opening time, whose time of day came from the same date-dependent generator. Fixed in NovaBank 1.2.2.
+5. **The bank's own smoke test had a hidden precondition.** It tried AED 10,000.01 from the first account and expected the limit error; once that account held less than AED 10,000, the bank (correctly) said "insufficient funds" first. Fixed in novabank: pick the richest account and state the precondition. This suite's limit test does the same.
 
 ## Design decisions
 
@@ -93,7 +94,7 @@ npm run lint && npm run format:check   # what CI checks before it starts the ban
 - **Network mocking only where reality can't be arranged.** The lost reply uses `route.fetch()` (the real bank moves the money) then `route.abort()`; the expired session mocks 401s so the shared refresh token is never rotated.
 - **Money is never a float.** Amounts are compared as integer fils (`BigInt`), so a one-fils error fails.
 - **Lint rules that catch flaky tests, not style.** `no-wait-for-timeout`, `missing-playwright-await`, `no-floating-promises`, `no-focused-test`, `no-force-option`, `prefer-web-first-assertions`, `no-conditional-in-test`. Style is left to Prettier, so lint findings are always about behaviour.
-- **The CI tests a released bank** (`v1.2.1` by default; any ref through "Run workflow"), so a red build means the tests changed, not the app.
+- **The CI tests a released bank** (`v1.2.2` by default; any ref through "Run workflow"), so a red build means the tests changed, not the app.
 
 ## CI
 
