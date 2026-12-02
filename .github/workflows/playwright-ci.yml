@@ -40,9 +40,16 @@ jobs:
         run: npm run format:check
 
   e2e:
+    name: e2e (shard ${{ matrix.shard }}/${{ strategy.job-total }})
     needs: lint
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      # Let every shard finish: one failure must not hide failures in the others.
+      fail-fast: false
+      matrix:
+        # Each shard is its own machine with its own bank, so shards can't touch each other's data.
+        shard: [1, 2]
     env:
       # A released version by default: a red build then means the tests changed, not the bank.
       NOVABANK_REF: ${{ inputs.novabank_ref || 'v1.2.2' }}
@@ -75,15 +82,16 @@ jobs:
       - name: Run the UI suite
         env:
           VISUAL: '1' # compare against the committed Linux baselines (tests/visual.spec.ts-snapshots)
-        run: npx playwright test
+        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
-      - name: Upload the HTML report (traces, screenshots, videos of failures)
+      - name: Upload this shard's results (with traces, screenshots, videos of failures)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 14
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Bank logs
         if: failure()
@@ -94,3 +102,37 @@ jobs:
         if: always()
         working-directory: novabank
         run: docker compose down -v
+
+  report:
+    # Runs when a shard failed too: that is when the report is needed most.
+    name: merged report
+    needs: e2e
+    if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.12'
+          cache: npm
+      - run: npm ci
+
+      - name: Download every shard's results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      - name: Merge into one HTML report
+        run: npx playwright merge-reports --reporter=list,html all-blob-reports
+
+      - name: Upload the HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: error
+          retention-days: 14

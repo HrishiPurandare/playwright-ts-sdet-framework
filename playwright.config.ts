@@ -19,9 +19,8 @@ export default defineConfig({
   // One retry in CI, and a retry that passes is reported as "flaky", not hidden.
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : undefined,
-  reporter: process.env.CI
-    ? [['list'], ['html', { open: 'never' }], ['github']]
-    : [['list'], ['html', { open: 'never' }]],
+  // In CI each shard writes a blob; the "report" job merges them into one HTML report.
+  reporter: process.env.CI ? [['list'], ['blob'], ['github']] : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: env.baseUrl,
     testIdAttribute: 'data-testid',
