@@ -275,3 +275,54 @@ npx playwright test tests/accessibility.spec.ts
 | What do you mask, and what's the risk? | Data that changes per run. Masking too much tests nothing, so mask the smallest element and keep the layout around it. |
 | Visual tests vs functional tests? | Functional tests prove the page works; visual tests prove it looks right (CSS not loaded, overlap, layout collapse). |
 | How did visual testing find a backend bug? | Reviewing the first baselines showed IBANs that differed from the local bank, so the seed isn't deterministic. |
+
+---
+
+# Part 2d: sharding with a merged report (Forge90 day 21d)
+
+## 1. Key concepts
+
+- **Workers** are parallel processes on one machine. **Shards** split the suite across machines. CI uses both: 2 shards × 2 workers.
+- **`--shard=1/2`** runs the first half. With `fullyParallel: true` Playwright splits by test; without it, by file, so one long file can make a shard slow.
+- **Each shard has its own bank.** Separate Docker stacks mean shards can't change each other's balances, and each stack has its own login limit (10 a minute).
+- **The setup project runs in every shard**, because each machine needs its own saved logins. So 98 results become 101 (3 more logins).
+- **Blob report:** a machine-readable result file per shard, with traces and screenshots. `npx playwright merge-reports --reporter=html <folder>` turns several into one HTML report.
+- **`fail-fast: false`** lets the other shard finish when one fails. **`if: !cancelled()`** on the report job makes the report exist when something failed, which is when you need it. The job is skipped when lint failed, since there is nothing to merge.
+
+## 2. What the first run showed (CI 46893398249)
+
+| Step | Before (1 machine) | Shard 1 | Shard 2 |
+|---|---|---|---|
+| Start the bank | 46 s | 53 s | 51 s |
+| Install browsers | 18 s | 27 s | **333 s** |
+| Run the suite | 49 s | 24 s | 45 s |
+
+- **The tests got barely faster** (49 s → 45 s, because you wait for the slowest shard). Playwright splits by number of tests, not by time.
+- **The fixed cost dominates.** Starting a bank takes as long as running every test.
+- **More machines, more chances of a slow one.** Shard 2's browser download took 5.5 minutes, so the whole run took 8 minutes instead of 2.5. One run is not a trend; watch the next ones.
+
+## 3. Try it locally
+
+```bash
+CI=1 npx playwright test --shard=1/2 && mkdir -p all-blob-reports && cp blob-report/*.zip all-blob-reports/
+CI=1 npx playwright test --shard=2/2 && cp blob-report/*.zip all-blob-reports/
+npx playwright merge-reports --reporter=html all-blob-reports && npx playwright show-report
+```
+
+Leave a minute between the two runs: both log in to the same local bank.
+
+## 4. Break it
+
+1. Set `fullyParallel: false` and run `npx playwright test --list --shard=1/2`, then `2/2`. How uneven is the split now, and why?
+2. Remove `if: ${{ !cancelled() ... }}` from the report job, then make one test fail on a branch. Which job is missing, and what can't you see?
+3. Give both shards the same artifact name. Predict the upload error.
+
+## 5. Explain it
+
+| Question | Short answer |
+|---|---|
+| Workers or shards? | Workers first: they're free until the machine runs out of CPU. Shards when one machine isn't enough. |
+| When is sharding worth it? | When test time is much larger than the set-up time every shard repeats. Here it isn't yet, and I can show the numbers. |
+| Why merge the reports? | One place to see every failure. Otherwise you open one report per shard and can miss one. |
+| A shard is always slower. What do you do? | Check the split (by test or by file), move slow tests down to the API, then look at the fixed cost. |
+| What must be true of tests before you shard? | They can't depend on order or on each other's data. |

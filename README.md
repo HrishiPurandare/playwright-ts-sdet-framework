@@ -13,7 +13,7 @@ It's not a demo-site suite: the app has real business rules (limits, idempotency
 
 | | |
 |---|---|
-| Tests | 51 in Chromium, 44 in Firefox (real-login and visual tests run in Chromium only), plus 3 setup logins: 98 per run in CI (visual tests are skipped on a Mac) |
+| Tests | 51 in Chromium, 44 in Firefox (real-login and visual tests run in Chromium only), plus 3 setup logins: 98 results per run (visual tests are skipped on a Mac). CI shows 101, because each of its two shards logs in for itself |
 | Run time | about 1 minute locally, 4 workers |
 | Stability | 204 test runs in a row (`--repeat-each=3`, 4 workers) with no flaky test |
 | Tested the tests | 4 bugs planted in the app: 3 caught, 1 couldn't be (see [LEARN §8](LEARN.md#8-tested-the-tests)) |
@@ -98,7 +98,9 @@ npm run lint && npm run format:check   # what CI checks before it starts the ban
 
 ## CI
 
-`.github/workflows/playwright-ci.yml` runs two jobs. **lint** (about 30 s, no bank): type check, ESLint with warnings as errors, Prettier. **e2e** runs only if lint passes: it checks out novabank, starts it with Docker Compose, runs the suite in Chromium and Firefox, and uploads the HTML report (with traces, screenshots and videos of any failure).
+`.github/workflows/playwright-ci.yml` runs three kinds of job. **lint** (about 30 s, no bank): type check, ESLint with warnings as errors, Prettier. **e2e** runs only if lint passes, as two shards on two machines. Each one checks out novabank, starts its own copy with Docker Compose, runs its half of the suite (`--shard=1/2`, `--shard=2/2`) and uploads a blob report. **merged report** combines the blobs into one HTML report (with traces, screenshots and videos of any failure), also when a shard failed.
+
+Sharding saves little at this size: the suite step took 49 s on one machine and 24 s / 45 s on two, and every shard also spends about 50 s starting a bank. It is here because the pattern scales (add a number to the matrix), not because 98 tests need it. The first sharded run took 8 minutes against 2.5 before, because one runner needed 5.5 minutes to download the browsers.
 
 ## Visual baselines
 
@@ -110,7 +112,8 @@ Baselines live in `tests/visual.spec.ts-snapshots/` and are made in CI, never on
 - [x] Accessibility checks with axe-core on every screen (WCAG 2.1 AA, 10 states, both browsers)
 - [x] Visual regression for login, dashboard and statement (baselines made in CI on Linux, reviewed, then committed)
 - [x] ESLint + Prettier, with a lint job in CI before the bank starts
-- [ ] Sharding with a merged report, report on GitHub Pages
+- [x] Sharding with a merged HTML report
+- [ ] Report on GitHub Pages
 - [ ] Mobile viewport project
 
 ## Learning notes
