@@ -4,6 +4,7 @@ export class BeneficiariesPage {
   readonly heading: Locator;
   readonly notice: Locator;
   readonly rows: Locator;
+  readonly addToggle: Locator;
   readonly addName: Locator;
   readonly addIban: Locator;
   readonly addNickname: Locator;
@@ -21,6 +22,7 @@ export class BeneficiariesPage {
     this.heading = page.getByRole('heading', { name: 'Beneficiaries', level: 1 });
     this.notice = page.getByTestId('beneficiary-notice');
     this.rows = page.locator('[data-test-role="beneficiary"]');
+    this.addToggle = page.getByTestId('add-toggle');
     this.addName = page.getByLabel('Full name');
     this.addIban = page.getByLabel('IBAN');
     this.addNickname = page.getByLabel('Nickname (optional)');
@@ -39,7 +41,17 @@ export class BeneficiariesPage {
     await this.page.goto('/beneficiaries');
   }
 
+  /** The add panel starts closed once there is someone in the list (NovaBank 1.5.0). */
+  async openAddPanel(): Promise<void> {
+    // Whether it starts open depends on the list, so wait for the list (or the empty state) first.
+    await this.page.getByTestId('beneficiaries-list').or(this.page.getByTestId('beneficiaries-empty')).waitFor();
+    if ((await this.addToggle.getAttribute('aria-expanded')) !== 'true') {
+      await this.addToggle.click();
+    }
+  }
+
   async add(name: string, iban: string): Promise<void> {
+    await this.openAddPanel();
     await this.addName.fill(name);
     await this.addIban.fill(iban);
     await this.addSubmit.click();

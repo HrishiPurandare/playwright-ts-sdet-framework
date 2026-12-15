@@ -42,11 +42,13 @@ test.describe('Accessibility (WCAG 2.1 AA, axe-core)', () => {
   test('beneficiaries list and add form', async ({ beneficiariesPage, page }) => {
     await beneficiariesPage.open();
     await expect(beneficiariesPage.heading).toBeVisible();
+    await beneficiariesPage.openAddPanel(); // waits for the list, then opens the form
     expect(await a11yIssues(page)).toEqual([]);
   });
 
   test('beneficiaries form showing a bad IBAN', async ({ beneficiariesPage, page }) => {
     await beneficiariesPage.open();
+    await beneficiariesPage.openAddPanel();
     await beneficiariesPage.addName.fill('Accessibility Check');
     await beneficiariesPage.addIban.fill('AE12');
     await beneficiariesPage.addSubmit.click();
