@@ -48,7 +48,7 @@ src/
   pages/                 one page object per screen + the app shell
   fixtures/index.ts      `customer` option, saved login, api, confirmedPayee, cleanup
 tests/
-  auth.setup.ts          logs Sara, Omar and Lina in once, saves their storage state
+  auth.setup.ts          logs Priya, Aniket and Snehal in once, saves their storage state
   *.spec.ts              one file per screen
 ```
 
@@ -82,14 +82,14 @@ npm run lint && npm run format:check   # what CI checks before it starts the ban
 1. **Dashboard says "1 accounts"** for a customer with one account. Kept as a `test.fail()` (green while the bug existed); it turned red the day NovaBank 1.2.0 fixed it, and the marker was removed.
 2. **An expired session loses the customer's place.** Opening `/beneficiaries` with an expired login sends you to `/login?returnUrl=/`, so after logging in you land on Accounts. The app's first call (`/api/auth/me/`) fails before the router has finished navigating, and the interceptor read `router.url` too early. It reproduced about 15 runs in 16, so the `test.fail()` marker itself was flaky. Fixed in NovaBank 1.2.0 (the interceptor uses the navigation in progress, or the address the user opened); 80 repeat runs green since.
 3. **Demo IBANs changed with the day the bank was seeded.** Found while reviewing the first visual baselines: CI and a laptop, seeded on different days, showed different IBANs for the same customer. Fixed in NovaBank 1.2.1 (account numbers get their own random generator); the visual tests no longer mask IBANs.
-4. **The order of a customer's accounts changed with the seed date too.** Found when the baselines were retaken for 1.2.1: Lina's accounts appeared in a different order. Accounts are sorted by opening time, whose time of day came from the same date-dependent generator. Fixed in NovaBank 1.2.2.
+4. **The order of a customer's accounts changed with the seed date too.** Found when the baselines were retaken for 1.2.1: Snehal's accounts appeared in a different order. Accounts are sorted by opening time, whose time of day came from the same date-dependent generator. Fixed in NovaBank 1.2.2.
 5. **The bank's own smoke test had a hidden precondition.** It tried AED 10,000.01 from the first account and expected the limit error; once that account held less than AED 10,000, the bank (correctly) said "insufficient funds" first. Fixed in novabank: pick the richest account and state the precondition. This suite's limit test does the same.
 
 ## Design decisions
 
 - **One UI login per customer, then saved storage state.** The bank allows 10 logins a minute. A suite that logs in per test trips the limit in seconds; this one logs in 3 times per run plus 4 real-login tests in Chromium only.
 - **The API client reuses the saved token** instead of logging in. Test data goes in through the API (fast, exact); what the customer sees is checked in the browser.
-- **Personas, not admin/user roles.** In a bank the "roles" that matter are customer situations: Sara (two accounts, sends money), Omar (one account, adds beneficiaries), Lina (a frozen account; nobody moves her money, so her balances are safe to assert while other workers run).
+- **Personas, not admin/user roles.** In a bank the "roles" that matter are customer situations: Priya (two accounts, sends money), Aniket (one account, adds beneficiaries), Snehal (a frozen account; nobody moves her money, so her balances are safe to assert while other workers run).
 - **Parallel-safe by construction.** Every beneficiary has a unique name and a computed valid IBAN, every transfer a unique remark; tests check *their own* rows, never "the balance is now X".
 - **Network mocking only where reality can't be arranged.** The lost reply uses `route.fetch()` (the real bank moves the money) then `route.abort()`; the expired session mocks 401s so the shared refresh token is never rotated.
 - **Money is never a float.** Amounts are compared as integer fils (`BigInt`), so a one-fils error fails.

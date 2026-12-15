@@ -28,8 +28,8 @@ test.describe('Visual', { tag: '@visual' }, () => {
     });
   });
 
-  test.describe('as Lina (no test moves her money)', () => {
-    test.use({ customer: 'lina' });
+  test.describe('as Snehal (no test moves her money)', () => {
+    test.use({ customer: 'snehal' });
 
     test('accounts dashboard', async ({ accountsPage, page }) => {
       await accountsPage.open();
@@ -42,7 +42,7 @@ test.describe('Visual', { tag: '@visual' }, () => {
 
     test('statement with filters', async ({ statementPage, api, page }) => {
       const premier = (await api.accounts()).find((a) => a.type === 'PREMIER');
-      expect(premier, 'Lina has a Premier account in the seed').toBeDefined();
+      expect(premier, 'Snehal has a Premier account in the seed').toBeDefined();
       await statementPage.open(premier!.id, '?direction=DEBIT');
       await expect(statementPage.rows.first()).toBeVisible();
       await expect(page).toHaveScreenshot('statement.png', {

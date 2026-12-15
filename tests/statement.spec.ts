@@ -2,15 +2,15 @@ import type { Account } from '../src/api/models';
 import { parseShown, toFils } from '../src/data/money';
 import { expect, test } from '../src/fixtures';
 
-/* Lina's Premier account: hundreds of seeded transactions, and no test changes them. */
-test.use({ customer: 'lina' });
+/* Snehal's Premier account: hundreds of seeded transactions, and no test changes them. */
+test.use({ customer: 'snehal' });
 
 let premier: Account;
 
 test.beforeEach(async ({ api }) => {
   const accounts = await api.accounts();
   premier = accounts.find((a) => a.type === 'PREMIER') as Account;
-  expect(premier, 'Lina has a Premier account in the seed').toBeDefined();
+  expect(premier, 'Snehal has a Premier account in the seed').toBeDefined();
 });
 
 test.describe('Statement', () => {
@@ -108,7 +108,7 @@ test.describe('Statement', () => {
 
   test("another customer's account looks exactly like one that doesn't exist", async ({ statementPage, apiAs }) => {
     // 404, not 403: a 403 would confirm the account exists (novabank returns 404 for both).
-    const [omars] = await (await apiAs('omar')).accounts();
+    const [omars] = await (await apiAs('aniket')).accounts();
     await statementPage.open(omars.id);
     await expect(statementPage.notFound).toBeVisible();
     await expect(statementPage.accountName).toBeHidden();

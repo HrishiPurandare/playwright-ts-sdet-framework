@@ -13,16 +13,16 @@ test.describe('Logging in', () => {
 
   test('a customer logs in and lands on their accounts', { tag: '@real-login' }, async ({ loginPage, shell, page }) => {
     await loginPage.open();
-    await loginPage.login(CUSTOMERS.omar.email, env.password);
+    await loginPage.login(CUSTOMERS.aniket.email, env.password);
 
     await expect(page).toHaveURL(/\/accounts$/);
-    await expect(shell.userName).toHaveText(CUSTOMERS.omar.name);
+    await expect(shell.userName).toHaveText(CUSTOMERS.aniket.name);
     await expect(page).toHaveTitle('Accounts · NovaBank');
   });
 
   test('a wrong password is refused and the form stays', { tag: '@real-login' }, async ({ loginPage, page }) => {
     await loginPage.open();
-    await loginPage.login(CUSTOMERS.omar.email, 'not-the-password');
+    await loginPage.login(CUSTOMERS.aniket.email, 'not-the-password');
 
     await expect(loginPage.error).toBeVisible();
     await expect(loginPage.error).toHaveAttribute('role', 'alert'); // read out by screen readers
@@ -34,11 +34,11 @@ test.describe('Logging in', () => {
     'a deep link survives the detour through the login page',
     { tag: '@real-login' },
     async ({ loginPage, page, apiAs }) => {
-      const [account] = await (await apiAs('omar')).accounts();
+      const [account] = await (await apiAs('aniket')).accounts();
       await page.goto(`/accounts/${account.id}?direction=DEBIT`);
 
       await expect(page).toHaveURL(/\/login\?returnUrl=/);
-      await loginPage.login(CUSTOMERS.omar.email, env.password);
+      await loginPage.login(CUSTOMERS.aniket.email, env.password);
 
       await expect(page).toHaveURL(`/accounts/${account.id}?direction=DEBIT`);
       await expect(page.getByLabel('Type')).toHaveValue('DEBIT');
@@ -47,7 +47,7 @@ test.describe('Logging in', () => {
 
   test('returnUrl cannot send the customer to another site', { tag: '@real-login' }, async ({ loginPage, page }) => {
     await page.goto('/login?returnUrl=https://evil.example/phish');
-    await loginPage.login(CUSTOMERS.omar.email, env.password);
+    await loginPage.login(CUSTOMERS.aniket.email, env.password);
 
     await expect(page).toHaveURL('/accounts');
     expect(new URL(page.url()).origin).toBe(env.baseUrl);

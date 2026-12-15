@@ -54,8 +54,8 @@ test.describe('Accessibility (WCAG 2.1 AA, axe-core)', () => {
     expect(await a11yIssues(page)).toEqual([]);
   });
 
-  test.describe('as Omar, who adds beneficiaries', () => {
-    test.use({ customer: 'omar' });
+  test.describe('as Aniket, who adds beneficiaries', () => {
+    test.use({ customer: 'aniket' });
 
     test('one-time-code panel after a wrong code', async ({ beneficiariesPage, cleanupPayees, page }) => {
       const payee = uniquePayee('A11y Code');

@@ -2,11 +2,11 @@ import { formatFils, parseShown, toFils } from '../src/data/money';
 import { expect, test } from '../src/fixtures';
 
 /*
- * Balance checks run as Lina: no test sends money from her accounts, so her balances can't change
+ * Balance checks run as Snehal: no test sends money from her accounts, so her balances can't change
  * while another worker is running a transfer test in parallel.
  */
 test.describe('Accounts dashboard', () => {
-  test.use({ customer: 'lina' });
+  test.use({ customer: 'snehal' });
 
   test('each account shows the balance the API holds, to the fils', async ({ accountsPage, api }) => {
     const accounts = await api.accounts();
@@ -59,7 +59,7 @@ test.describe('Accounts dashboard', () => {
 });
 
 test.describe('A customer with one account', () => {
-  test.use({ customer: 'omar' });
+  test.use({ customer: 'aniket' });
 
   test('sees just that account', async ({ accountsPage }) => {
     await accountsPage.open();

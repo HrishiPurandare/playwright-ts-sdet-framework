@@ -3,12 +3,12 @@ import { CUSTOMERS } from '../src/data/customers';
 import { asTyped, uniquePayee } from '../src/data/iban';
 import { expect, test } from '../src/fixtures';
 
-/* Omar adds beneficiaries here; Sara sends money in transfer.spec.ts. Separate customers, no clashes. */
-test.use({ customer: 'omar' });
+/* Aniket adds beneficiaries here; Priya sends money in transfer.spec.ts. Separate customers, no clashes. */
+test.use({ customer: 'aniket' });
 
 test.describe('Adding a beneficiary', () => {
   test('with the code from the real email, then pay them', async ({ beneficiariesPage, cleanupPayees, page }) => {
-    const payee = uniquePayee('Noor Rahman');
+    const payee = uniquePayee('Mangesh Pawar');
     cleanupPayees.add(payee.name);
     await beneficiariesPage.open();
 
@@ -19,7 +19,7 @@ test.describe('Adding a beneficiary', () => {
     await expect(beneficiariesPage.notice).toHaveText(`We emailed you a 6-digit code to confirm ${payee.name}.`);
     await expect(beneficiariesPage.otpPanel).toContainText(payee.name);
 
-    await beneficiariesPage.enterCode(await otpFor(CUSTOMERS.omar.email, payee.name));
+    await beneficiariesPage.enterCode(await otpFor(CUSTOMERS.aniket.email, payee.name));
     await expect(row.status).toHaveText('Confirmed');
     await expect(beneficiariesPage.otpPanel).toBeHidden();
 
@@ -37,7 +37,7 @@ test.describe('Adding a beneficiary', () => {
     cleanupPayees.add(payee.name);
     await beneficiariesPage.open();
     await beneficiariesPage.add(payee.name, payee.iban);
-    const code = await otpFor(CUSTOMERS.omar.email, payee.name);
+    const code = await otpFor(CUSTOMERS.aniket.email, payee.name);
 
     await beneficiariesPage.enterCode(code === '000000' ? '111111' : '000000');
     await expect(beneficiariesPage.otpError).toContainText('2 attempt');

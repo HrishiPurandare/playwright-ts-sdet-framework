@@ -3,21 +3,21 @@ import { toFils } from '../src/data/money';
 import { expect, test } from '../src/fixtures';
 
 /*
- * Sara sends AED 1.00 at a time between her own accounts. Own transfers don't count towards the
+ * Priya sends AED 1.00 at a time between her own accounts. Own transfers don't count towards the
  * daily limit, so the suite can run any number of times a day. Each test checks its own transfer
- * by a unique remark, never the absolute balance: other workers move Sara's money in parallel.
+ * by a unique remark, never the absolute balance: other workers move Priya's money in parallel.
  */
-test.use({ customer: 'sara' });
+test.use({ customer: 'priya' });
 
 let everyday: Account;
 let rainyDay: Account;
 
 test.beforeEach(async ({ api, customer }) => {
-  if (customer !== 'sara') return; // the one-account test at the bottom runs as Omar
+  if (customer !== 'priya') return; // the one-account test at the bottom runs as Aniket
   const accounts = await api.accounts();
   everyday = accounts.find((a) => a.nickname === 'Everyday') as Account;
   rainyDay = accounts.find((a) => a.nickname === 'Rainy day') as Account;
-  expect(everyday && rainyDay, "Sara's two seeded accounts").toBeTruthy();
+  expect(everyday && rainyDay, "Priya's two seeded accounts").toBeTruthy();
 });
 
 function remark(label: string): string {
@@ -172,7 +172,7 @@ test.describe('Limits and checks', () => {
     await expect(transferPage.error).toHaveAttribute('data-error-code', 'new_beneficiary_limit');
     await expect(transferPage.error).toContainText('10,000.00');
     await expect(transferPage.form).toBeVisible();
-    // Not a balance check: other workers move Sara's money at the same time. No debit to this payee.
+    // Not a balance check: other workers move Priya's money at the same time. No debit to this payee.
     const paid = await api.transactions(richest.id, { search: confirmedPayee.name });
     expect(paid.count, 'nothing moved').toBe(0);
   });
@@ -199,7 +199,7 @@ test.describe('Limits and checks', () => {
 });
 
 test.describe('A customer with one account', () => {
-  test.use({ customer: 'omar' });
+  test.use({ customer: 'aniket' });
 
   test('is told there is no other account to send to', async ({ transferPage }) => {
     await transferPage.open();

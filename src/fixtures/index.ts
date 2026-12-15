@@ -13,7 +13,7 @@ import { StatementPage } from '../pages/statement-page';
 import { TransferPage } from '../pages/transfer-page';
 
 interface Options {
-  /** Who the test runs as: `test.use({ customer: 'omar' })`. Picks the saved login and the API token. */
+  /** Who the test runs as: `test.use({ customer: 'aniket' })`. Picks the saved login and the API token. */
   customer: CustomerKey;
 }
 
@@ -34,7 +34,7 @@ interface Fixtures {
 }
 
 export const test = base.extend<Options & Fixtures>({
-  customer: ['sara', { option: true }],
+  customer: ['priya', { option: true }],
 
   // Every page starts logged in as `customer`, from the login the setup project saved.
   storageState: async ({ customer }, use) => {

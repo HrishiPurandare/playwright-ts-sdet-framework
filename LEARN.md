@@ -17,7 +17,7 @@ Budget: two 2-hour sessions, plus the quiz (45 min).
 **System under test vs test framework.** The bank lives in its own repo and runs in Docker. This repo only drives it. The suite doesn't start the bank (`webServer` was removed): the same tests can then run against a laptop, CI or a shared test environment, by changing `BASE_URL`.
 
 **Projects and dependencies** (`playwright.config.ts`). Three projects:
-- `setup` runs `tests/auth.setup.ts`: logs Sara, Omar and Lina in through the real login page and saves each browser's storage (localStorage tokens) to `.auth/<name>.json`.
+- `setup` runs `tests/auth.setup.ts`: logs Priya, Aniket and Snehal in through the real login page and saves each browser's storage (localStorage tokens) to `.auth/<name>.json`.
 - `chromium` and `firefox` depend on `setup`, so they always start after it.
 - Firefox has `grepInvert: /@real-login/`: the 4 tests that call the real login endpoint run in Chromium only.
 
@@ -25,13 +25,13 @@ Budget: two 2-hour sessions, plus the quiz (45 min).
 
 Why it matters here: the bank allows **10 logins a minute** (`AUTH_THROTTLE_RATE`). Logging in per test would hit `429 Too Many Requests` within seconds. Per run: 3 setup logins plus 4 real-login tests = 7.
 
-**The `customer` option fixture** (`src/fixtures/index.ts`). `test.use({ customer: 'omar' })` at the top of a file or `describe` picks the saved login *and* the API token. `storageState` is overridden to read from `customer`. That's the "roles" pattern, done as personas:
+**The `customer` option fixture** (`src/fixtures/index.ts`). `test.use({ customer: 'aniket' })` at the top of a file or `describe` picks the saved login *and* the API token. `storageState` is overridden to read from `customer`. That's the "roles" pattern, done as personas:
 
 | Persona | Why | Used by |
 |---|---|---|
-| Sara | two active accounts | transfers between own accounts |
-| Omar | one account | adding beneficiaries; "no other account" |
-| Lina | three accounts, one frozen; **nobody moves her money** | balance and statement checks |
+| Priya | two active accounts | transfers between own accounts |
+| Aniket | one account | adding beneficiaries; "no other account" |
+| Snehal | three accounts, one frozen; **nobody moves her money** | balance and statement checks |
 
 Splitting work by persona is what makes parallel runs safe: two workers never fight over the same data.
 
@@ -93,7 +93,7 @@ Each one should make a specific test fail. Predict which before you run it.
 3. Remove `{ exact: true }` from the beneficiary select in `transfer-page.ts`. Read the strict-mode error.
 4. Run the whole suite 3 times in a row *with* the real-login tests, quickly. What happens on the second or third run, and why? How would you fix it in CI without weakening the bank?
 5. In `money.ts`, replace `toFils` with `Math.round(parseFloat(amount) * 100)`. Does any test fail? Why is the BigInt version still the right choice? (Try `parseFloat('9007199254740993.01')`.)
-6. Delete the `if (customer !== 'sara') return;` line in `transfer.spec.ts`. Which test fails, and why does a top-level `beforeEach` run for it?
+6. Delete the `if (customer !== 'priya') return;` line in `transfer.spec.ts`. Which test fails, and why does a top-level `beforeEach` run for it?
 
 ## 5. Explain it (interview questions)
 
@@ -110,9 +110,9 @@ Each one should make a specific test fail. Predict which before you run it.
 
 ## 6. Gotchas met today
 
-- **Top-level `beforeEach` runs for every test in the file**, including the Omar `describe`, which has no "Everyday" account. Fixed with a guard; better would be one persona per file.
-- **Lina's Premier account has only 3 credits**, so "page 2 of credits" never existed. The paging test now uses debits and asserts "more than 20" first.
-- **Sara's Everyday account was drained** to AED 4,734.86 by an earlier manual AED 10,000 transfer. Two tests (here and in the bank's smoke test) assumed it was rich.
+- **Top-level `beforeEach` runs for every test in the file**, including the Aniket `describe`, which has no "Everyday" account. Fixed with a guard; better would be one persona per file.
+- **Snehal's Premier account has only 3 credits**, so "page 2 of credits" never existed. The paging test now uses debits and asserts "more than 20" first.
+- **Priya's Everyday account was drained** to AED 4,734.86 by an earlier manual AED 10,000 transfer. Two tests (here and in the bank's smoke test) assumed it was rich.
 - **`npx playwright install firefox`** downloads about 100 MB the first time.
 
 ## 7. The bugs this suite found (and where they live)
@@ -144,7 +144,7 @@ Why the last one survived: Angular's `router.navigateByUrl('https://evil.example
 4. Why does `NovaBankApi` read the token from `.auth/*.json` instead of calling `/api/auth/login/`?
 5. In the lost-reply test, why `route.fetch()` and not `route.abort()` on its own? What would the test prove with `abort()` alone?
 6. Why is the expired-session test mocked, while the wrong-password test isn't?
-7. Give two reasons the balance tests run as Lina.
+7. Give two reasons the balance tests run as Snehal.
 8. `cleanupPayees` deletes by name. What could go wrong, and why is it acceptable here?
 9. What's the difference between `test.fail()`, `test.skip()` and `test.fixme()`? When is each right?
 10. Explain "equivalent mutant" with today's example.
@@ -258,7 +258,7 @@ npx playwright test tests/accessibility.spec.ts
 - The first baselines (CI run 46355754632) were checked by eye before committing, and the accounts picture showed IBANs that didn't match the local bank. **The IBANs change with the day the data is seeded**: `backend/banking/seed.py` draws account numbers from the same random generator as the transactions, and the number of transactions depends on the date. The file's own docstring says the same seed always gives the same IBANs, so this is a NovaBank bug. The visual tests now mask the IBANs. The fix in NovaBank is a separate decision.
 - Second run (46356234569): all three pictures were right; the login picture was byte-for-byte identical across the two CI runs. Those are the committed baselines.
 - **Fixed in NovaBank 1.2.1** (same day): identities got their own random generator, with a regression test that seeds on two dates. The visual tests then stopped masking IBANs and the baselines were retaken.
-- **Reviewing those showed a second bug of the same kind:** the IBANs now matched, but Lina's accounts were in a different order. Accounts are listed by opening time, and its time of day still came from the date-dependent generator. Fixed in NovaBank 1.2.2; CI moved to v1.2.2, and the baselines were retaken and reviewed a third time. Lesson: review every baseline as if it were a test result, because it is one.
+- **Reviewing those showed a second bug of the same kind:** the IBANs now matched, but Snehal's accounts were in a different order. Accounts are listed by opening time, and its time of day still came from the date-dependent generator. Fixed in NovaBank 1.2.2; CI moved to v1.2.2, and the baselines were retaken and reviewed a third time. Lesson: review every baseline as if it were a test result, because it is one.
 
 ## 3. Break it
 
