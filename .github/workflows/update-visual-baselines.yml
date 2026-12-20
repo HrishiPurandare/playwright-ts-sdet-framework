@@ -9,7 +9,7 @@ on:
     inputs:
       novabank_ref:
         description: novabank tag, branch or commit to photograph
-        default: v1.2.2
+        default: v1.5.0
 
 permissions:
   contents: read

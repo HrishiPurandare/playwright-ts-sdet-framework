@@ -94,7 +94,7 @@ npm run lint && npm run format:check   # what CI checks before it starts the ban
 - **Network mocking only where reality can't be arranged.** The lost reply uses `route.fetch()` (the real bank moves the money) then `route.abort()`; the expired session mocks 401s so the shared refresh token is never rotated.
 - **Money is never a float.** Amounts are compared as integer fils (`BigInt`), so a one-fils error fails.
 - **Lint rules that catch flaky tests, not style.** `no-wait-for-timeout`, `missing-playwright-await`, `no-floating-promises`, `no-focused-test`, `no-force-option`, `prefer-web-first-assertions`, `no-conditional-in-test`. Style is left to Prettier, so lint findings are always about behaviour.
-- **The CI tests a released bank** (`v1.2.2` by default; any ref through "Run workflow"), so a red build means the tests changed, not the app.
+- **The CI tests a released bank** (`v1.5.0` by default; any ref through "Run workflow"), so a red build means the tests changed, not the app.
 
 ## CI
 
